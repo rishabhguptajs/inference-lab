@@ -1,0 +1,112 @@
+import type { Phase } from "@/lib/types";
+import { T } from "./helpers";
+
+export const phase6: Phase = {
+  id: "p6",
+  num: 6,
+  title: "Quantisation & model optimisation",
+  short: "Quantisation",
+  goal: "Understand how quantisation shrinks models and speeds up decoding, implement it by hand, and measure the quality cost.",
+  targetDays: 7,
+  outcome:
+    "You can implement INT8 and group-wise INT4 quantisation, explain calibration, PTQ vs QAT, GPTQ/AWQ at a high level and GGUF quant types, and produce a reproducible size/speed/quality comparison.",
+  projectIds: ["quant-compare"],
+  modules: [
+    {
+      id: "p6-quant",
+      title: "Quantisation",
+      summary: "From one weight matrix by hand to a full model comparison.",
+      topics: [
+        T("p6-why", "Why quantise: formats, size and RAM", {
+          what: "Quantisation stores weights (and sometimes activations or the KV cache) in fewer bits: FP16/BF16 → INT8 → INT4. Smaller weights mean less memory and faster memory-bound decoding.",
+          why: "It's the main reason SLMs and even 7B models run on laptops and phones.",
+          pre: ["p0-np-dtypes", "p5-roofline"], h: 1.5, d: "i", p: "m",
+          res: ["A Visual Guide to Quantization (Maarten Grootendorst)", "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-quantization"],
+          ex: "Calculate file size and expected decode speed for one SLM at FP16, INT8 and INT4 using your bandwidth model from Phase 5.",
+          cr: "You can predict the size and rough speed effect of each format and explain why decode benefits most.",
+          explain: "Why does quantisation speed up decode more than prefill?",
+          tasks: [
+            "Read the visual guide up to and including symmetric/asymmetric quantisation.",
+            "Make a table of size and predicted tokens/sec for 3 formats.",
+          ],
+          q: ["Bytes per parameter at INT4?", "What can be quantised besides weights?"],
+        }),
+        T("p6-int8", "INT8 and INT4 quantisation from scratch", {
+          what: "Map floats to integers with a scale (and optional zero-point): q = round(x / s), x̂ = q · s. Error comes from rounding and clipping outliers.",
+          why: "Implementing it once makes every quantisation method and file format understandable.",
+          pre: ["p6-why"], h: 2, d: "i", p: "m",
+          res: ["Hugging Face: Quantization overview", "https://huggingface.co/docs/transformers/main/en/quantization/overview"],
+          ex: "Quantise one real weight matrix from an SLM to INT8 and INT4 with per-tensor symmetric quantisation in NumPy. Measure mean squared error and the error of a matmul with a random input.",
+          exp: "Add one large outlier value to the matrix and watch the error explode.",
+          cr: "You can quantise/dequantise a matrix, report error, and explain why outliers hurt.",
+          explain: "Why do outliers make per-tensor quantisation so bad?",
+          tasks: [
+            "Implement quantise/dequantise for INT8 and INT4 (symmetric, per-tensor).",
+            "Measure weight MSE and matmul output error for both.",
+            "Demonstrate the outlier problem.",
+          ],
+          q: ["Formula for the symmetric scale?", "What is a zero-point for?"],
+        }),
+        T("p6-groupwise", "Group-wise quantisation, calibration, PTQ vs QAT", {
+          what: "Group-wise quantisation uses one scale per small block (e.g. 32–128 weights) to contain outliers. Calibration uses sample data to choose ranges. PTQ quantises after training; QAT simulates quantisation during training.",
+          why: "Group-wise weight-only INT4 is what most local formats (GGUF Q4, MLX 4-bit) actually do.",
+          pre: ["p6-int8"], h: 2, d: "a", p: "m",
+          res: ["A Visual Guide to Quantization (Maarten Grootendorst)", "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-quantization"],
+          ex: "Extend your INT4 code to per-group scales with group sizes 32, 128 and per-tensor. Compare error and the extra storage cost of the scales.",
+          cr: "You show group-wise quantisation reduces error and can compute the effective bits per weight including scales.",
+          explain: "Explain PTQ vs QAT, and when you'd pay for QAT.",
+          tasks: [
+            "Implement group-wise INT4 and compare 3 group sizes.",
+            "Compute effective bits/weight including fp16 scales.",
+            "Write 5 lines on weight-only vs activation quantisation.",
+          ],
+          q: ["Effective bits per weight for INT4 with group size 32 and fp16 scales?", "What does calibration data do?"],
+        }),
+        T("p6-methods", "GPTQ, AWQ and KV-cache quantisation", {
+          what: "GPTQ quantises layer by layer while compensating for error; AWQ protects the most important weight channels using activation statistics; KV-cache quantisation shrinks the cache for long context.",
+          why: "These are the methods behind most pre-quantised models you'll download, and common interview topics.",
+          pre: ["p6-groupwise"], h: 1.5, d: "a", p: "u",
+          res: ["AWQ: Activation-aware Weight Quantization (paper)", "https://arxiv.org/abs/2306.00978"],
+          ex: "Read the abstracts and main figures of GPTQ and AWQ. Write a one-paragraph explanation of each in your own words with what problem it solves.",
+          cr: "You can explain the key idea of GPTQ and AWQ in two sentences each, without notes.",
+          explain: "Why is 'which weights matter most' the key question for good low-bit quantisation?",
+          tasks: [
+            "Read the GPTQ and AWQ abstracts and figure 1 of each.",
+            "Write concept notes for both using the concept template.",
+          ],
+          q: ["Main idea of AWQ?", "Why quantise the KV cache?"],
+        }),
+        T("p6-gguf", "GGUF and llama.cpp quantisation types", {
+          what: "GGUF is llama.cpp's single-file format holding metadata, tokenizer and tensors. Quant types like Q8_0, Q4_0 and Q4_K_M are block-wise schemes with different size/quality trade-offs.",
+          why: "GGUF is the most common format for local inference (llama.cpp, Ollama, LM Studio).",
+          pre: ["p6-groupwise"], h: 1.5, d: "i", p: "m",
+          res: ["GGUF specification", "https://github.com/ggml-org/ggml/blob/master/docs/gguf.md"],
+          ex: "Build llama.cpp, convert a small model to GGUF F16, and quantise it to Q8_0 and Q4_K_M. Read the GGUF header with the gguf Python package and list metadata keys.",
+          cr: "You have three GGUF files and can explain what's inside one and how the quant types differ.",
+          explain: "What is stored in a GGUF file besides the weights, and why does that matter?",
+          tasks: [
+            "Build llama.cpp with Metal and convert a model to GGUF.",
+            "Quantise to Q8_0 and Q4_K_M and record file sizes.",
+            "Dump GGUF metadata with Python and explain 5 keys.",
+          ],
+          q: ["What does the 'K' in Q4_K_M refer to?", "Why is GGUF a single file?"],
+        }),
+        T("p6-report", "Quality vs speed: a reproducible comparison", {
+          what: "Compare formats on file size, peak RAM, prompt and generation speed, and perplexity, with exact commands and versions.",
+          why: "This report is portfolio-grade evidence for inference and optimisation roles.",
+          pre: ["p6-gguf", "p5-metrics"], h: 2, d: "i", p: "m",
+          res: ["llama.cpp repository (llama-bench and llama-perplexity tools)", "https://github.com/ggml-org/llama.cpp"],
+          ex: "Run llama-bench and llama-perplexity for F16, Q8_0 and Q4_K_M of the same model, compare 10 fixed prompts' outputs, and publish a README report.",
+          cr: "A report with a table, a chart, exact commands and a clear recommendation.",
+          explain: "Which format would you ship on a 16 GB laptop and why?",
+          tasks: [
+            "Measure prompt-processing and generation tokens/sec with llama-bench.",
+            "Measure perplexity on the same text for each format.",
+            "Publish the comparison with commands and versions on GitHub.",
+          ],
+          q: ["Why measure perplexity on the same text for every format?"],
+        }),
+      ],
+    },
+  ],
+};

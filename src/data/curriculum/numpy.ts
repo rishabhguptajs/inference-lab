@@ -1,0 +1,121 @@
+import type { Module } from "@/lib/types";
+import { T } from "./helpers";
+
+const NP = "https://numpy.org/doc/stable";
+
+/** NumPy module — first module of Phase 1. */
+export const numpyModule: Module = {
+  id: "p1-numpy",
+  title: "NumPy essentials",
+  summary: "Think in arrays and shapes. Everything from PyTorch to KV caches is built on this.",
+  topics: [
+    T("p0-np-arrays", "Arrays, shapes and dtypes", {
+      what: "An ndarray is a typed, contiguous block of memory with a shape and a dtype. Axes follow the (batch, seq_len, d_model) convention in ML code.",
+      why: "Model weights are just big arrays: their shape and dtype decide the model's file size and RAM use.",
+      h: 1.5, d: "b", p: "m",
+      res: ["NumPy: the absolute basics for beginners", `${NP}/user/absolute_beginners.html`],
+      ex: "Create arrays with zeros, arange, random; print shape, dtype and nbytes. Make a (2, 5, 8) array and compute the mean over each axis, predicting the output shape first.",
+      exp: "Sum 10^7 numbers with a Python loop and with np.sum; record the speed difference.",
+      cr: "You can compute nbytes from shape × dtype size and predict the shape after any reduction.",
+      explain: "In a (B, T, C) array, what does reducing over axis=1 mean?",
+      tasks: [
+        "Predict then verify nbytes for 5 arrays of different shapes and dtypes.",
+        "On a (2, 5, 8) array, predict and check the output shape of mean over axis 0, 1, 2 with and without keepdims.",
+        "Time a Python-loop sum vs np.sum on 10^7 numbers.",
+      ],
+      q: ["nbytes of a (1000, 1000) float32 array?", "What does keepdims=True do?"],
+    }),
+    T("p0-np-indexing", "Indexing, slicing, reshaping and transposes", {
+      what: "Slices, boolean masks and integer (fancy) indexing; reshape, transpose and the difference between views and copies.",
+      why: "Embedding lookup is E[token_ids]; causal masks are boolean masks; multi-head attention is reshape + transpose.",
+      pre: ["p0-np-arrays"], h: 1.5, d: "i", p: "m",
+      res: ["NumPy: Indexing on ndarrays", `${NP}/user/basics.indexing.html`],
+      ex: "Build E of shape (100, 16) and look up ids [[5, 17], [3, 99]] → (2, 2, 16). Then split x of shape (2, 5, 12) into 3 heads → (2, 3, 5, 4) and merge it back exactly.",
+      cr: "split_heads/merge_heads round-trips exactly and you can say when indexing returns a view.",
+      explain: "Explain the reshape-then-transpose pattern used to create attention heads.",
+      tasks: [
+        "Implement embedding lookup with fancy indexing and check the output shape.",
+        "Write split_heads(x, n) and merge_heads(x); assert merge_heads(split_heads(x)) equals x.",
+        "Use np.shares_memory to show a slice is a view and fancy indexing is a copy.",
+      ],
+      q: ["Is x[:, 1] a view?", "What does -1 mean in reshape?"],
+    }),
+    T("p0-np-broadcast", "Broadcasting and vectorisation", {
+      what: "Broadcasting aligns trailing dimensions and stretches size-1 axes; vectorisation replaces Python loops with array operations.",
+      why: "Adding biases, applying masks and normalising rows all rely on broadcasting; vectorised code is how anything runs fast.",
+      pre: ["p0-np-indexing"], h: 1.5, d: "i", p: "m",
+      res: ["NumPy: Broadcasting", `${NP}/user/basics.broadcasting.html`],
+      ex: "Normalise each row of a (4, 6) matrix to zero mean and unit variance using broadcasting. Then compute pairwise distances between 500 points with a double loop and fully vectorised; compare timings.",
+      exp: "Find a case where (n,) vs (n, 1) broadcasting silently gives the wrong answer.",
+      cr: "Your vectorised distance function matches the loop version (np.allclose) and is far faster.",
+      explain: "State the broadcasting rule in your own words with one example.",
+      tasks: [
+        "Row-normalise a matrix using keepdims and broadcasting only.",
+        "Implement pairwise distances with loops and vectorised; check np.allclose and record the speedup.",
+        "Reproduce the (n,) vs (n,1) broadcasting bug and write an assert that catches it.",
+      ],
+      q: ["Result shape of (8,1,6) + (7,1)?", "Why is vectorised code faster?"],
+    }),
+    T("p0-np-matmul", "Matrix multiplication and dot products", {
+      what: "(m×k)·(k×n) = (m×n); a dot product measures alignment of two vectors; batched matmul works over leading dimensions.",
+      why: "Most transformer compute is matmuls, and attention scores are dot products between queries and keys.",
+      pre: ["p0-np-broadcast"], h: 1.5, d: "b", p: "m",
+      res: ["numpy.matmul reference", `${NP}/reference/generated/numpy.matmul.html`],
+      ex: "Implement matmul with three loops and verify against A @ B. Compute cosine similarity between 3 vectors. Predict the shape of (2, 5, 8) @ (8, 3).",
+      cr: "Your loop matmul matches @, and you can compute FLOPs = 2·m·k·n for any matmul.",
+      explain: "Why does attention use dot products to measure relevance?",
+      tasks: [
+        "Write naive matmul with loops and check it with np.allclose against @.",
+        "Compute FLOPs for a 4096×4096 by 4096×4096 matmul and for one token through a 1B-parameter model (≈2 × params).",
+        "Implement cosine similarity and rank three vectors by similarity to a query.",
+      ],
+      q: ["FLOPs of (m×k)(k×n)?", "Dot product of orthogonal vectors?"],
+    }),
+    T("p0-np-dtypes", "Floating point: fp32, fp16, bf16 and numerical stability", {
+      what: "Floats trade range for precision (exponent vs mantissa bits). bf16 keeps fp32's range with less precision. Overflow and underflow break naive maths.",
+      why: "Model memory = parameters × bytes per parameter. This is the foundation of quantisation and of why softmax needs a stability trick.",
+      pre: ["p0-np-arrays"], h: 1.25, d: "i", p: "m",
+      res: ["NumPy: data types", `${NP}/user/basics.types.html`],
+      ex: "Print np.finfo for float16/32/64. Cast 70000.0 and 1e-8 to float16 and explain the results. Show np.exp(1000) overflows. Calculate memory for 0.5B, 1.5B and 7B models in fp32, fp16, int8 and int4.",
+      cr: "You can compute model memory for any size and dtype, and explain why bf16 is preferred for training.",
+      explain: "Why did the industry adopt bfloat16 instead of float16?",
+      tasks: [
+        "Record eps and max for fp16/fp32/fp64 from np.finfo in a table.",
+        "Build a memory table: 4 model sizes × 4 dtypes, in GB.",
+        "Show that np.exp(1000) overflows, and that subtracting the max first avoids it.",
+      ],
+      q: ["Memory of a 3B model in fp16?", "Exponent bits in fp16 vs bf16?"],
+    }),
+    T("p0-np-softmax", "Softmax", {
+      what: "Softmax turns real scores (logits) into probabilities: exp(x_i) / Σ exp(x_j). Temperature divides logits before softmax.",
+      why: "Softmax produces next-token probabilities and attention weights.",
+      pre: ["p0-np-dtypes", "p0-np-broadcast"], h: 1, d: "i", p: "m",
+      res: ["NumPy: Broadcasting (row-wise ops)", `${NP}/user/basics.broadcasting.html`],
+      ex: "Implement a softmax function from scratch using NumPy. Verify that the probabilities sum to approximately 1 for each row. Test numerical stability using large input values.",
+      exp: "Apply temperatures 0.1, 1 and 10 to the same logits and describe how the distribution changes.",
+      cr: "softmax(x, axis=-1) works on 1-D and 2-D input, rows sum to 1, and [1000, 1001, 1002] gives no NaN.",
+      explain: "Explain softmax and temperature to someone who only knows basic algebra.",
+      tasks: [
+        "Implement stable softmax(x, axis=-1) with the max-subtraction trick.",
+        "Assert rows sum to 1, large inputs produce no NaN, and adding a constant leaves the output unchanged.",
+        "Print the distribution for temperatures 0.1, 1 and 10.",
+      ],
+      q: ["Why is softmax invariant to adding a constant?", "What happens as temperature → 0?"],
+    }),
+    T("p0-np-xent", "Cross-entropy and perplexity", {
+      what: "Cross-entropy is −log of the probability assigned to the correct token, averaged over tokens. Perplexity = exp(cross-entropy).",
+      why: "Language models are trained by minimising cross-entropy; perplexity is the standard quality metric you'll use to compare quantised models.",
+      pre: ["p0-np-softmax"], h: 1, d: "i", p: "m",
+      res: ["NumPy: Indexing (to gather target probabilities)", `${NP}/user/basics.indexing.html`],
+      ex: "Implement cross_entropy(logits, targets) for logits (N, V) using a stable log-softmax. Check that uniform logits give exactly log(V).",
+      cr: "Uniform prediction gives log(V); a confident correct prediction gives a loss near 0.",
+      explain: "Why does a random-guess model over vocabulary V have loss log(V), and why is that useful when reading training curves?",
+      tasks: [
+        "Implement log_softmax and cross_entropy using fancy indexing to pick target log-probs.",
+        "Verify uniform logits give log(V) for V = 10, 1000 and 32,000.",
+        "Compute perplexity for three cases and interpret it as 'effective number of choices'.",
+      ],
+      q: ["Loss of uniform prediction over 32,000 tokens?", "How are cross-entropy and perplexity related?"],
+    }),
+  ],
+};
