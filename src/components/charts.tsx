@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { addDays, fmtDate, parseYmd, startOfWeek, ymd } from "@/lib/dates";
 
-const LEVELS = ["var(--color-paper-2)", "#ecd3c5", "#dfa588", "#cf7d58", "#a24f2f"];
+const LEVELS = ["var(--color-paper-2)", "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
 
 /** GitHub-style study heatmap. `data` maps yyyy-mm-dd -> intensity score. */
 export function Heatmap({ data, weeks = 26, label = (d: string, v: number) => `${fmtDate(d)} · ${v}` }: { data: Record<string, number>; weeks?: number; label?: (d: string, v: number) => string }) {
@@ -86,7 +86,7 @@ export function Bars({ data, height = 140, unit = "", highlightLast = true }: { 
               {Math.round(d.value * 10) / 10}
               {unit}
             </div>
-            <div className="w-full max-w-[38px] rounded-t-[4px]" style={{ height: Math.max(2, h), background: last ? "var(--color-accent)" : d.value ? "#dcc7b8" : "var(--color-paper-2)" }} title={`${d.label}: ${d.value}${unit}`} />
+            <div className="w-full max-w-[38px] rounded-t-[4px]" style={{ height: Math.max(2, h), background: last ? "var(--color-accent)" : d.value ? "var(--chart-bar)" : "var(--color-paper-2)" }} title={`${d.label}: ${d.value}${unit}`} />
             <div className="text-[10.5px] whitespace-nowrap text-muted">{d.label}</div>
           </div>
         );
@@ -114,7 +114,7 @@ export function Radar({ axes, size = 280 }: { axes: { label: string; value: numb
         const [x, y] = pt(i, 1);
         return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--color-line)" />;
       })}
-      <polygon points={poly} fill="rgba(196,100,63,0.18)" stroke="var(--color-accent)" strokeWidth={1.5} />
+      <polygon points={poly} fill="color-mix(in srgb, var(--color-accent) 18%, transparent)" stroke="var(--color-accent)" strokeWidth={1.5} />
       {axes.map((a, i) => {
         const [x, y] = pt(i, Math.max(0.02, a.value));
         return <circle key={i} cx={x} cy={y} r={2.5} fill="var(--color-accent)" />;
@@ -148,7 +148,7 @@ export function LineChart({ points, height = 140, yMax = 1, format = (v: number)
           </text>
         </g>
       ))}
-      <path d={`${d} L${xs(points.length - 1)},${ys(0)} L${xs(0)},${ys(0)} Z`} fill="rgba(196,100,63,0.08)" />
+      <path d={`${d} L${xs(points.length - 1)},${ys(0)} L${xs(0)},${ys(0)} Z`} fill="color-mix(in srgb, var(--color-accent) 8%, transparent)" />
       <path d={d} fill="none" stroke="var(--color-accent)" strokeWidth={1.8} />
       {points.map((p, i) =>
         i % Math.ceil(points.length / 8) === 0 || i === points.length - 1 ? (

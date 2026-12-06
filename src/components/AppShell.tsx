@@ -26,6 +26,7 @@ import { ymd } from "@/lib/dates";
 import { cx } from "./ui";
 import { FocusTimer } from "./FocusTimer";
 import { CommandSearch } from "./CommandSearch";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, group: "Study" },
@@ -92,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="text-[11px] text-muted">SLM & AI systems academy</div>
         </div>
       </Link>
-      <div className="px-3 pb-3">
+      <div className="flex items-center gap-1 px-3 pb-3">
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
@@ -102,6 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="flex-1 text-left">Search everything</span>
           <kbd className="rounded border border-line bg-paper-2 px-1.5 text-[10.5px] font-medium">⌘K</kbd>
         </button>
+        <ThemeToggle className="hidden shrink-0 lg:block" />
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         {groups.map((g) => (
@@ -146,6 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="text-[12.5px] font-semibold tracking-[0.14em]">INFERENCE LAB</span>
         </Link>
         <div className="flex items-center gap-1">
+          <ThemeToggle />
           <button type="button" onClick={() => setSearchOpen(true)} className="rounded-md p-2 hover:bg-paper-2" aria-label="Search">
             <Search className="h-4 w-4" />
           </button>
