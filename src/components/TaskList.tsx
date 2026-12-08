@@ -4,7 +4,7 @@ import { EyeOff, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import type { TaskDef, Topic } from "@/lib/types";
-import { Checkbox, cx } from "./ui";
+import { Checkbox, CopyButton, cx } from "./ui";
 
 /** Checkable, editable task list for a topic. Pass `only` to restrict to a subset (e.g. today's slice). */
 export function TaskList({ topic, only, editable = true }: { topic: Topic; only?: string[]; editable?: boolean }) {
@@ -76,8 +76,9 @@ export function TaskList({ topic, only, editable = true }: { topic: Topic; only?
           ) : (
             <>
               <Checkbox className="flex-1" checked={!!taskDone[t.id]} onChange={() => toggle(t.id, topic.id)} label={t.text} />
+              <CopyButton text={t.text} title="Copy task" className="hover:!bg-card" />
               {editable && (
-                <div className="flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                <div className="flex shrink-0 gap-0.5 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
                   {!t.custom && (
                     <button
                       type="button"

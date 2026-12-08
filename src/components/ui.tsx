@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ExternalLink, X } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Difficulty, Priority, Status } from "@/lib/types";
@@ -348,25 +348,57 @@ export function Reveal({ label, children }: { label: string; children: ReactNode
   );
 }
 
-export function CodeBlock({ code }: { code: string }) {
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Clipboard API missing or refused: fall back to a hidden textarea.
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.position = "fixed";
+    el.style.opacity = "0";
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand("copy");
+    el.remove();
+    return ok;
+  }
+}
+
+/** Icon button (icon + text when `children` is given) that copies `text` and briefly shows a tick. */
+export function CopyButton({ text, title = "Copy", icon, children, className }: { text: string | (() => string); title?: string; icon?: ReactNode; children?: ReactNode; className?: string }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(id);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      title={copied ? "Copied" : title}
+      aria-label={copied ? "Copied" : title}
+      onClick={async () => {
+        if (await copyText(typeof text === "function" ? text() : text)) setCopied(true);
+      }}
+      className={cx("inline-flex shrink-0 items-center gap-1 rounded p-1 text-[12px] font-medium normal-case text-muted transition-colors hover:bg-paper-2 hover:text-ink", className)}
+    >
+      {copied ? <Check className="h-3.5 w-3.5 text-sage" /> : (icon ?? <Copy className="h-3.5 w-3.5" />)}
+      {children && <span>{copied ? "Copied" : children}</span>}
+    </button>
+  );
+}
+
+export function CodeBlock({ code }: { code: string }) {
   return (
     <div className="relative">
       <pre className="overflow-x-auto rounded-lg border border-line bg-[#2a2825] p-4 font-mono text-[12.5px] leading-relaxed text-[#ece6da]">
         <code>{code}</code>
       </pre>
-      <button
-        type="button"
-        onClick={() => {
-          navigator.clipboard?.writeText(code).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          });
-        }}
-        className="absolute top-2 right-2 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-[#ece6da] hover:bg-white/10"
-      >
-        {copied ? "Copied" : "Copy"}
-      </button>
+      <CopyButton text={code} title="Copy code" className="absolute top-2 right-2 border border-white/10 bg-white/5 !px-2 !text-[11px] !text-[#ece6da] hover:!bg-white/10">
+        Copy
+      </CopyButton>
     </div>
   );
 }

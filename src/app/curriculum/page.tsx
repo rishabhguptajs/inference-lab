@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PHASES } from "@/data/curriculum";
 import { projectById } from "@/data/projects";
-import { Badge, Card, Chip, DifficultyBadge, Input, PageHeader, PriorityBadge, ProgressBar, StatusBadge, cx } from "@/components/ui";
+import { Badge, Card, Chip, CopyButton, DifficultyBadge, Input, PageHeader, PriorityBadge, ProgressBar, StatusBadge, cx } from "@/components/ui";
 import { topicProgress, useCurriculumStats, useCurrentDay } from "@/lib/progress";
 import { useStore } from "@/lib/store";
+import { tasksMarkdown, topicMarkdown } from "@/lib/markdown";
 import type { Priority, Status, Topic } from "@/lib/types";
 
 export default function CurriculumPage() {
@@ -142,18 +143,20 @@ export default function CurriculumPage() {
                       <div key={m.id} className="mt-4">
                         <div className="mb-2 flex items-baseline justify-between gap-3">
                           <h3 className="text-[14px] font-semibold">{m.title}</h3>
-                          <span className="text-[12px] text-muted">{m.topics.length} topics</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[12px] text-muted">{m.topics.length} topics</span>
+                            <CopyButton text={() => ts.map((t) => `## ${t.title}\n\n${tasksMarkdown(state, t)}`).join("\n\n")} title={`Copy tasks in ${m.title}`}>
+                              Copy tasks
+                            </CopyButton>
+                          </div>
                         </div>
                         {!filtering && <p className="mb-2 text-[12.5px] text-muted">{m.summary}</p>}
                         <div className="overflow-hidden rounded-lg border border-line">
                           {ts.map((t, i) => {
                             const p = topicProgress(state, t);
                             return (
-                              <Link
-                                key={t.id}
-                                href={`/curriculum/${t.id}`}
-                                className={cx("flex flex-col gap-2 bg-card px-4 py-3 hover:bg-paper-2/50 md:flex-row md:items-center md:gap-4", i > 0 && "border-t border-line")}
-                              >
+                              <div key={t.id} className={cx("flex items-center bg-card pr-2 hover:bg-paper-2/50", i > 0 && "border-t border-line")}>
+                              <Link href={`/curriculum/${t.id}`} className="flex min-w-0 flex-1 flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4">
                                 <div className={cx("hidden h-2 w-2 shrink-0 rounded-full md:block", p.status === "completed" ? "bg-sage" : p.status === "in_progress" ? "bg-ochre" : "bg-line-2")} />
                                 <div className="min-w-0 flex-1">
                                   <div className="text-[14px] font-medium">{t.title}</div>
@@ -174,6 +177,8 @@ export default function CurriculumPage() {
                                   </span>
                                 </div>
                               </Link>
+                              <CopyButton text={() => topicMarkdown(state, t)} title={`Copy ${t.title} as Markdown`} />
+                              </div>
                             );
                           })}
                         </div>

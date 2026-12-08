@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, NotebookPen, Repeat } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, GraduationCap, Link2, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ALL_TOPICS, moduleById, phaseOfTopic, topicById, topicIndex } from "@/data/curriculum";
@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   ConfidenceDots,
+  CopyButton,
   DifficultyBadge,
   Empty,
   ExtLink,
@@ -25,6 +26,7 @@ import {
 import { topicProgress, useSchedule } from "@/lib/progress";
 import { useStore } from "@/lib/store";
 import { fmtDate, uid } from "@/lib/dates";
+import { listMarkdown, tasksMarkdown, topicMarkdown, tutorPrompt } from "@/lib/markdown";
 
 export default function TopicView() {
   const { topicId } = useParams<{ topicId: string }>();
@@ -89,15 +91,28 @@ export default function TopicView() {
         </Badge>
         {dayNums.length > 0 && <Badge tone="outline">Day {dayNums.length > 1 ? `${dayNums[0]}–${dayNums[dayNums.length - 1]}` : dayNums[0]}</Badge>}
       </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <CopyButton text={() => topicMarkdown(state, topic)} title="Copy the whole topic as Markdown" className="border border-line-2 bg-card !px-2.5 !py-1.5">
+          Copy topic
+        </CopyButton>
+        <CopyButton text={() => tutorPrompt(state, topic)} title="Copy a hints-only tutor prompt for an AI chat" icon={<GraduationCap className="h-3.5 w-3.5" />} className="border border-line-2 bg-card !px-2.5 !py-1.5">
+          Copy tutor prompt
+        </CopyButton>
+        <CopyButton text={() => window.location.href} title="Copy link to this topic" icon={<Link2 className="h-3.5 w-3.5" />} className="border border-line-2 bg-card !px-2.5 !py-1.5">
+          Copy link
+        </CopyButton>
+      </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <Card className="md:p-7">
-            <SectionTitle>What it is</SectionTitle>
+            <SectionTitle action={<CopyButton text={`${topic.what}\n\n${topic.why}`} title="Copy summary" />}>What it is</SectionTitle>
             <p className="text-[15px] leading-relaxed text-ink">{topic.what}</p>
             <SectionTitle className="mt-6">Why it matters for SLMs & inference</SectionTitle>
             <p className="text-[15px] leading-relaxed text-ink-2">{topic.why}</p>
-            <SectionTitle className="mt-6">Recommended resource</SectionTitle>
+            <SectionTitle className="mt-6" action={topic.resource.url && <CopyButton text={topic.resource.url} title="Copy resource link" icon={<Link2 className="h-3.5 w-3.5" />} />}>
+              Recommended resource
+            </SectionTitle>
             <div className="text-[14.5px]">{topic.resource.url ? <ExtLink href={topic.resource.url}>{topic.resource.label}</ExtLink> : topic.resource.label}</div>
             {resources.length > 0 && (
               <ul className="mt-2 space-y-1 text-[13.5px]">
@@ -113,9 +128,14 @@ export default function TopicView() {
           <Card className="md:p-7">
             <SectionTitle
               action={
-                <span className="tabular text-[12px] text-muted">
-                  {p.done}/{p.total}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="tabular text-[12px] text-muted">
+                    {p.done}/{p.total}
+                  </span>
+                  <CopyButton text={() => tasksMarkdown(state, topic)} title="Copy all tasks as a checklist">
+                    Copy all
+                  </CopyButton>
+                </div>
               }
             >
               Tasks
@@ -126,11 +146,11 @@ export default function TopicView() {
           </Card>
 
           <Card className="md:p-7">
-            <SectionTitle>Practical exercise</SectionTitle>
+            <SectionTitle action={<CopyButton text={topic.exercise} title="Copy practical exercise" />}>Practical exercise</SectionTitle>
             <p className="text-[14.5px] leading-relaxed">{topic.exercise}</p>
             {topic.experiment && (
               <>
-                <SectionTitle className="mt-6">Experiment</SectionTitle>
+                <SectionTitle className="mt-6" action={<CopyButton text={topic.experiment} title="Copy experiment" />}>Experiment</SectionTitle>
                 <p className="text-[14.5px] leading-relaxed">{topic.experiment}</p>
               </>
             )}
@@ -146,12 +166,12 @@ export default function TopicView() {
                 </div>
               </>
             )}
-            <SectionTitle className="mt-6">Completion criteria</SectionTitle>
+            <SectionTitle className="mt-6" action={<CopyButton text={topic.criteria} title="Copy completion criteria" />}>Completion criteria</SectionTitle>
             <div className="flex items-start gap-2 text-[14.5px] leading-relaxed">
               <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-sage" />
               {topic.criteria}
             </div>
-            <SectionTitle className="mt-6">Explain it afterwards</SectionTitle>
+            <SectionTitle className="mt-6" action={<CopyButton text={topic.explain} title="Copy explain it afterwards" />}>Explain it afterwards</SectionTitle>
             <p className="text-[14.5px] leading-relaxed italic text-ink-2">{topic.explain}</p>
           </Card>
         </div>
@@ -251,10 +271,12 @@ export default function TopicView() {
           </Card>
 
           <Card>
-            <SectionTitle>Self-test</SectionTitle>
+            <SectionTitle action={<CopyButton text={listMarkdown(topic.selfTest)} title="Copy self-test questions" />}>Self-test</SectionTitle>
             <ul className="list-disc space-y-1.5 pl-5 text-[13.5px] text-ink-2">
               {topic.selfTest.map((q) => (
-                <li key={q}>{q}</li>
+                <li key={q}>
+                  {q} <CopyButton text={q} title="Copy question" className="align-middle" />
+                </li>
               ))}
             </ul>
           </Card>
